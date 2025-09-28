@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ordem de Serviço - JS Maquina</title>
+  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/331/331394.png" type="image/png">
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial; background:#fff; margin:0; padding:24px; color:#000}
+    .container{max-width:900px;margin:0 auto}
+    header{background:#000;color:#fff;padding:18px;border-radius:12px}
+    header h1{margin:0;font-size:22px}
+    header p{margin:4px 0 0;opacity:.95}
+    .card{background:#fff;padding:18px;border-radius:12px;margin-top:16px;box-shadow:0 0 0 1px #ccc}
+    label{display:block;font-weight:600;margin-top:12px}
+    input[type=text], input[type=tel], textarea{width:100%;padding:10px;border:1px solid #aaa;border-radius:4px;font-size:14px}
+    textarea{min-height:80px;resize:vertical}
+    .row{display:flex;gap:12px}
+    .col{flex:1}
+    .small{width:160px}
+    button{background:#000;color:#fff;padding:10px 14px;border-radius:6px;border:none;font-weight:700;cursor:pointer}
+    .secondary{background:transparent;color:#000;border:2px solid #000;font-weight:700}
+    footer{margin-top:12px;font-size:13px;color:#000}
+    @media (max-width:600px){.row{flex-direction:column}.small{width:100%}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Ordem de Serviço — JS Maquina</h1>
+      <p>Loja técnica: <strong>JS Maquina</strong> — Controle de serviços e emissão de PDF</p>
+    </header>
+
+    <div class="card">
+      <div class="row">
+        <div class="col">
+          <label>Cliente</label>
+          <input id="cliente" type="text" placeholder="Nome do cliente" />
+        </div>
+        <div class="col small">
+          <label>Data</label>
+          <input id="data" type="text" placeholder="DD/MM/AAAA" />
+        </div>
+        <div class="col small">
+          <label>Telefone</label>
+          <input id="telefone" type="tel" placeholder="(00) 00000-0000" />
+        </div>
+      </div>
+
+      <label>Endereço</label>
+      <input id="endereco" type="text" placeholder="Rua, número, bairro, cidade" />
+
+      <label>Descrição do serviço</label>
+      <textarea id="servico" placeholder="Descreva o que será feito"></textarea>
+
+      <label>Técnico responsável</label>
+      <input id="tecnico" type="text" value="JS Maquina" />
+
+      <div style="display:flex;gap:10px;align-items:center;margin-top:16px">
+        <button id="baixar">Baixar PDF da Ordem de Serviço</button>
+        <button id="visualizar" class="secondary">Visualizar no navegador</button>
+      </div>
+
+      <footer>
+        <strong>Observação:</strong> O espaço para assinaturas e carimbo será deixado em branco no PDF para ser preenchido manualmente após a impressão.
+      </footer>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    document.getElementById('baixar').addEventListener('click', gerarPDF);
+    document.getElementById('visualizar').addEventListener('click', visualizarPDF);
+
+    function gerarPDF(){
+      const cliente = document.getElementById('cliente').value || '---';
+      const endereco = document.getElementById('endereco').value || '---';
+      const telefone = document.getElementById('telefone').value || '---';
+      const servico = document.getElementById('servico').value || '---';
+      const data = document.getElementById('data').value || (new Date()).toLocaleDateString();
+      const tecnico = document.getElementById('tecnico').value || 'JS Maquina';
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
+      const left = 40; let y = 40;
+
+      // cabeçalho preto
+      pdf.setFillColor(0,0,0);
+      pdf.rect(0,0,595,70,'F');
+      pdf.setTextColor(255,255,255);
+      pdf.setFontSize(18);
+      pdf.text('Ordem de Serviço', left, 46);
+      pdf.setFontSize(11);
+      pdf.text('JS Maquina - Loja Técnica', left, 64);
+
+      pdf.setTextColor(0,0,0);
+      y = 100;
+      pdf.setFontSize(11);
+      pdf.text(`Cliente: ${cliente}`, left, y); y += 18;
+      pdf.text(`Endereço: ${endereco}`, left, y); y += 18;
+      pdf.text(`Telefone: ${telefone}`, left, y); y += 18;
+      pdf.text(`Data: ${data}`, left, y); y += 24;
+
+      pdf.setFontSize(12);
+      pdf.text('Descrição do serviço:', left, y); y += 16;
+
+      const split = pdf.splitTextToSize(servico, 520);
+      pdf.setFontSize(10);
+      pdf.text(split, left, y); y += (split.length*14) + 10;
+
+      // Espaço para observações
+      pdf.setDrawColor(0);
+      pdf.rect(left, y, 520, 60);
+      pdf.setFontSize(9);
+      pdf.text('Observações / peças entregues / orçamento:', left+6, y+14);
+      y += 78;
+
+      // Espaço para assinaturas
+      pdf.setFontSize(10);
+      pdf.text('Assinatura do Cliente:', left, y);
+      pdf.rect(left, y+10, 200, 60);
+
+      pdf.text('Carimbo / Assinatura do Técnico:', left+300, y);
+      pdf.rect(left+300, y+10, 200, 60);
+
+      // rodapé com técnico responsável
+      pdf.setFontSize(9);
+      pdf.text(`Técnico responsável: ${tecnico}`, left, 760);
+
+      const filename = `ordem_servico_${cliente.replace(/\s+/g,'_').toLowerCase() || 'cliente'}.pdf`;
+      pdf.save(filename);
+    }
+
+    function visualizarPDF(){
+      const cliente = document.getElementById('cliente').value || '---';
+      const endereco = document.getElementById('endereco').value || '---';
+      const telefone = document.getElementById('telefone').value || '---';
+      const servico = document.getElementById('servico').value || '---';
+      const data = document.getElementById('data').value || (new Date()).toLocaleDateString();
+      const tecnico = document.getElementById('tecnico').value || 'JS Maquina';
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
+      const left = 40; let y = 40;
+
+      pdf.setFillColor(0,0,0);
+      pdf.rect(0,0,595,70,'F');
+      pdf.setTextColor(255,255,255);
+      pdf.setFontSize(18);
+      pdf.text('Ordem de Serviço', left, 46);
+      pdf.setFontSize(11);
+      pdf.text('JS Maquina - Loja Técnica', left, 64);
+
+      pdf.setTextColor(0,0,0);
+      y = 100;
+      pdf.setFontSize(11);
+      pdf.text(`Cliente: ${cliente}`, left, y); y += 18;
+      pdf.text(`Endereço: ${endereco}`, left, y); y += 18;
+      pdf.text(`Telefone: ${telefone}`, left, y); y += 18;
+      pdf.text(`Data: ${data}`, left, y); y += 24;
+
+      pdf.setFontSize(12);
+      pdf.text('Descrição do serviço:', left, y); y += 16;
+
+      const split = pdf.splitTextToSize(servico, 520);
+      pdf.setFontSize(10);
+      pdf.text(split, left, y); y += (split.length*14) + 10;
+
+      pdf.setDrawColor(0);
+      pdf.rect(left, y, 520, 60);
+      pdf.setFontSize(9);
+      pdf.text('Observações / peças entregues / orçamento:', left+6, y+14);
+      y += 78;
+
+      pdf.setFontSize(10);
+      pdf.text('Assinatura do Cliente:', left, y);
+      pdf.rect(left, y+10, 200, 60);
+
+      pdf.text('Carimbo / Assinatura do Técnico:', left+300, y);
+      pdf.rect(left+300, y+10, 200, 60);
+
+      pdf.setFontSize(9);
+      pdf.text(`Técnico responsável: ${tecnico}`, left, 760);
+
+      const blob = pdf.output('bloburl');
+      window.open(blob, '_blank');
+    }
+  </script>
+</body>
+</html>
